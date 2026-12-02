@@ -1,0 +1,88 @@
+===== Wed Dec  2 08:19:44 AM UTC 2026 SYSTEM =====
+Linux xeon4 6.8.0-111-generic #111-Ubuntu SMP PREEMPT_DYNAMIC Sat Apr 11 23:16:02 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.1 LTS"
+NAME="Ubuntu"
+===== CPU/MEM =====
+CPU(s):                                  144
+Model name:                              Intel(R) Xeon(R) Platinum 8452Y
+Core(s) per socket:                      36
+Socket(s):                               2
+NUMA node0 CPU(s):                       0-35,72-107
+               total        used        free      shared  buff/cache   available
+Mem:           2.0Ti        20Gi       137Gi       7.1Mi       1.8Ti       1.9Ti
+===== GPU =====
+0, NVIDIA A100-PCIE-40GB, 40960 MiB, 560.35.03
+1, NVIDIA GeForce RTX 4080, 16376 MiB, 560.35.03
+2, NVIDIA GeForce RTX 4080, 16376 MiB, 560.35.03
+3, NVIDIA GeForce RTX 4080, 16376 MiB, 560.35.03
+4, NVIDIA A100-PCIE-40GB, 40960 MiB, 560.35.03
+5, NVIDIA GeForce RTX 4080, 16376 MiB, 560.35.03
+===== PYTHON ENV =====
+CONDA_DEFAULT_ENV=asc26-worldmodel
+/mnt/data/zj/asc26/miniconda3/envs/asc26-worldmodel/bin/python3
+Python 3.10.18
+CUDA_DEVICE_ORDER=PCI_BUS_ID
+HF_HOME=/mnt/data/zj/asc26/hf_cache
+===== TORCH =====
+torch 2.3.1+cu121 torchvision 0.18.1+cu121 xformers 0.0.27
+cuda available True runtime 12.1
+device0 NVIDIA A100-PCIE-40GB
+gpu matmul finite: True
+xformers attention ok: (2, 64, 8, 64)
+===== IMPORTS =====
+2026-12-02 08:19:50.950672: I tensorflow/core/util/port.cc:113] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-12-02 08:19:50.990460: E external/local_xla/xla/stream_executor/cuda/cuda_dnn.cc:9261] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+2026-12-02 08:19:50.990495: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:607] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+2026-12-02 08:19:50.991742: E external/local_xla/xla/stream_executor/cuda/cuda_blas.cc:1515] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+2026-12-02 08:19:50.998316: I tensorflow/core/platform/cpu_feature_guard.cc:182] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F AVX512_VNNI AVX512_BF16 AVX_VNNI AMX_TILE AMX_INT8 AMX_BF16 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-12-02 08:19:51.686147: W tensorflow/compiler/tf2tensorrt/utils/py_utils.cc:38] TF-TRT Warning: Could not find TensorRT
+OK   transformers 4.40.1
+OK   diffusers 0.30.2
+OK   accelerate 1.7.0
+OK   decord 0.6.0
+OK   cv2 4.10.0
+OK   moviepy 1.0.3
+OK   pinocchio 3.2.0
+OK   tensorflow 2.15.0
+OK   dlimp 
+OK   unifolm_wma 
+OK   open_clip 
+OK   pytorch_lightning 1.9.3
+OK   fairscale 0.4.13
+OK   safetensors 0.8.0
+OK   h5py 3.16.0
+===== PIP CHECK =====
+decord 0.6.0 is not supported on this platform
+===== FFMPEG =====
+ffmpeg version 7.1.1 Copyright (c) 2000-2025 the FFmpeg developers
+===== CHECKPOINT =====
+-rw-rw-r-- 1 zj zj 16719237688 Dec  2 08:05 /mnt/data/zj/asc26/unifolm-world-model-action/ckpts/unifolm_wma_dual.ckpt
+f5c5202b41bbda777e2a861104a8886e9c2b0cd981d496a8bffaa67e0149c7ef  /mnt/data/zj/asc26/unifolm-world-model-action/ckpts/unifolm_wma_dual.ckpt
+===== OPENCLIP CACHE =====
+/mnt/data/zj/asc26/hf_cache/hub/models--laion--CLIP-ViT-H-14-laion2B-s32B-b79K/blobs/9a78ef8e8c73fd0df621682e7a8e8eb36c6916cb3c16b291a082ecd52ab79cc4
+===== DATA CONFIG =====
+225:        data_dir: '/mnt/data/zj/asc26/wm_data_root'
+===== 20 CASES COMPLETENESS =====
+complete cases: 20/20; bad: []
+===== RUN SCRIPTS SYNTAX =====
+bash -n OK for 20 scripts
+===== YAML DIFF =====
+diff --git a/configs/inference/world_model_interaction.yaml b/configs/inference/world_model_interaction.yaml
+index 970d029..820d4ce 100644
+--- a/configs/inference/world_model_interaction.yaml
++++ b/configs/inference/world_model_interaction.yaml
+@@ -222,7 +222,7 @@ data:
+     test:
+       target: unifolm_wma.data.wma_data.WMAData
+       params:
+-        data_dir: '/path/to/unifolm-world-model-action/examples/world_model_interaction_prompts'
++        data_dir: '/mnt/data/zj/asc26/wm_data_root'
+         video_length: ${model.params.wma_config.params.temporal_length}
+         frame_stride: 2
+         load_raw_resolution: True
+===== DISK =====
+/dev/mapper/aimax58501--vg-default   29T   26T  2.1T  93% /mnt/data
+/dev/mapper/ubuntu--vg-ubuntu--lv   876G  756G   76G  91% /
+===== GIT STATUS =====
+ M configs/inference/world_model_interaction.yaml

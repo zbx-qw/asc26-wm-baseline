@@ -1,0 +1,13 @@
+diff --git a/configs/inference/world_model_interaction.yaml b/configs/inference/world_model_interaction.yaml
+index 970d029..820d4ce 100644
+--- a/configs/inference/world_model_interaction.yaml
++++ b/configs/inference/world_model_interaction.yaml
+@@ -222,7 +222,7 @@ data:
+     test:
+       target: unifolm_wma.data.wma_data.WMAData
+       params:
+-        data_dir: '/path/to/unifolm-world-model-action/examples/world_model_interaction_prompts'
++        data_dir: '/mnt/data/zj/asc26/wm_data_root'
+         video_length: ${model.params.wma_config.params.temporal_length}
+         frame_stride: 2
+         load_raw_resolution: True
