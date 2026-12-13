@@ -7,7 +7,19 @@
 - 模型：`unifolm_wma_dual.ckpt`，16,719,237,688 字节，SHA256 `f5c5202b41bbda777e2a861104a8886e9c2b0cd981d496a8bffaa67e0149c7ef`
 - 推理参数：320×512，16 帧/轮，11 轮，DDIM 50 步，seed 123（全部为官方默认）
 
-## 结果
+## 2026-12-13 复测
+
+两组都设置 `TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=1`，输出均为 176 帧。对照组仅在脚本副本中改用 GPU 4，并将 YAML 的统计目录切回旧值。
+
+| data_dir | A100 编号 | real | PSNR |
+|---|---:|---:|---:|
+| 上游 examples/world_model_interaction_prompts | 0 | 570.738 s | 42.43298691492751 dB |
+| wm_data_root | 4 | 557.010 s | 18.361665323049646 dB |
+
+两套 stats.safetensors 的动作和状态最小值、最大值不同，会影响 min_max 归一化。
+本次实验固定了 TF32 设置，无法单独量化 TF32 的影响。[评分文件](psnr_result.json)对应第一行。
+
+## 首次运行（旧配置，以下均为历史数据）
 
 | 项目 | 值 |
 |---|---|
@@ -39,12 +51,6 @@
 
 ## 排查记录
 
-1. 首帧 49.36 dB，说明初始图像、权重、数据路径正确。
-2. 第 0 轮平均 27.92 dB，之后单调下降，属于自回归误差累积。
-3. 关闭 TF32 单轮诊断（`NVIDIA_TF32_OVERRIDE=0`，`--n_iter 1`，输出到 `/tmp/diag_tf32off`）：27.91 dB；与默认输出相差 47.16 dB。**TF32 不是原因**。
-4. 官方源码未修改；`git status` 仅 `configs/inference/world_model_interaction.yaml` 的 `data_dir` 一行。
-
-## 结论
-
-- A100 上该 Baseline 单样本耗时 **929.406 s**，可作为本机优化实验的对照基线。
-- PSNR 18.3697 dB **低于 25**，不能用于正式提交；需在 ASC 官方 AMD W7900D 平台复现有效 Baseline。
+1. 首帧 49.36 dB，首帧接近参考图，但无法据此验证归一化配置。
+2. 第 0 轮平均 27.92 dB，后续整体下降，属于自回归误差累积。
+3. 关闭 TF32 后旧配置首轮仍为 27.91 dB。单轮对照无法判断完整 11 轮的精度差异。

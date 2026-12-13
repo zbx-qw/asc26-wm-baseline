@@ -3,7 +3,7 @@
 - 部署日期：2026-12-02（服务器时间 UTC）
 - 服务器：`10.1.3.1`（hostname `xeon4`），用户 `zj`
 - 部署记录目录：`/mnt/data/zj/asc26/deploy-records/`
-- 状态：**环境部署与预检完成；正式 Case 尚未运行，未产生 Baseline 时间与 PSNR 结果**
+- 状态：已完成 A100 上的 pack_camera case1 复测，PSNR 为 42.4330 dB。
 
 ---
 
@@ -64,7 +64,7 @@
 | 项目根目录 | `/mnt/data/zj/asc26/unifolm-world-model-action` |
 | 模型权重 | `/mnt/data/zj/asc26/unifolm-world-model-action/ckpts/unifolm_wma_dual.ckpt` |
 | ASC 原始数据仓库（未改动） | `/mnt/data/zj/asc26/asc26-repo` |
-| 归一化统计根（YAML 的 data_dir） | `/mnt/data/zj/asc26/wm_data_root` |
+| 归一化统计根（YAML 的 data_dir） | `/mnt/data/zj/asc26/unifolm-world-model-action/examples/world_model_interaction_prompts` |
 | 5 场景 20 Case（项目根内） | `/mnt/data/zj/asc26/unifolm-world-model-action/unitree_*` |
 | HF 缓存（OpenCLIP） | `/mnt/data/zj/asc26/hf_cache` |
 | Conda | `/mnt/data/zj/asc26/miniconda3` |
@@ -119,7 +119,7 @@
 
 ```diff
 -        data_dir: '/path/to/unifolm-world-model-action/examples/world_model_interaction_prompts'
-+        data_dir: '/mnt/data/zj/asc26/wm_data_root'
++        data_dir: '/mnt/data/zj/asc26/unifolm-world-model-action/examples/world_model_interaction_prompts'
 ```
 
 - 未修改任何 `run_world_model_interaction.sh`（20 个脚本全部保持原样，仍为 `CUDA_VISIBLE_DEVICES=0`）
@@ -132,9 +132,9 @@
 
 `DataModuleFromConfig.setup()` 会实例化全部 5 个数据集，并从
 `<data_dir>/<dataset>.csv` 与 `<data_dir>/transitions/<dataset>/meta_data/stats.safetensors`
-读取归一化统计。官方 ASC 数据按 case 分目录，因此部署时建立了只含符号链接的
-`/mnt/data/zj/asc26/wm_data_root`（5 个 CSV + 5 个 transitions 目录，指向各数据集 case1 的官方文件）。
-官方原始文件未被复制修改。
+读取归一化统计。保留上游 examples 中的 CSV 和统计文件。官方脚本通过
+`--prompt_dir` 单独指定 ASC 的初始帧和动作输入。使用 ASC case1 的统计文件
+会改变归一化范围，详见[对照结果](../results/baseline_case1.md)。
 
 ### 关于 GPU 选择（未改脚本）
 
@@ -167,7 +167,7 @@ export HF_HOME=/mnt/data/zj/asc26/hf_cache
 7. 从固定 commit 安装 `external/dlimp`（editable）。
 8. 下载 16.72 GB 模型权重（ModelScope 断点续传），校验 SHA256。
 9. 下载 ASC 官方 20 case 数据，逐项校验。
-10. 建立 `wm_data_root`，只修改 YAML 的 `data_dir`。
+10. 检查上游归一化统计文件，只修改 YAML 的 `data_dir`。
 11. 预下载并缓存 OpenCLIP ViT-H-14 权重。
 12. 建立 Git pristine 基线，便于后续 `git diff` 对照。
 13. 执行环境自检并记录（见第 9 节）。
@@ -192,12 +192,12 @@ export HF_HOME=/mnt/data/zj/asc26/hf_cache
 | data.setup() | ✅ 5 个数据集全部加载 CSV + stats + normalizer |
 | 第一个 case 输入 | ✅ 全部存在 |
 | 20 个 case 文件 | ✅ 20/20 完整 |
-| YAML data_dir | ✅ 指向 `/mnt/data/zj/asc26/wm_data_root` |
+| YAML data_dir | ✅ 指向 `/mnt/data/zj/asc26/unifolm-world-model-action/examples/world_model_interaction_prompts` |
 | 20 个 run 脚本语法 | ✅ `bash -n` 全部通过 |
 
 ## 10. 已知问题与注意事项
 
-1. **未运行正式 Case**：按要求只做环境部署与轻量预检，未执行视频生成，未产生 `output/`、`output.log` 或 PSNR 结果。
+1. **验证范围**：仅复测了 unitree_g1_pack_camera/case1。
 2. **decord 的 pip check 警告**：不影响 import 与解码；已实测读取官方参考视频成功。
 3. **TensorFlow 的 cuDNN/cuFFT 注册警告**：TF 与 PyTorch 同时加载 CUDA 库时的常见日志，不影响本项目推理（推理路径不使用 TF）。
 4. **HF 直连不可用**：`huggingface.co` 连接被重置；已通过 `hf-mirror.com` / ModelScope 完成全部资源获取，并在环境中固定 `HF_ENDPOINT`。
@@ -221,11 +221,14 @@ export HF_HOME=/mnt/data/zj/asc26/hf_cache
 | ASC 数据（含副本） | 约 130 MB |
 | 项目源码 + assets | 约 167 MB |
 
-## 13. 运行方式（尚未执行）
+## 13. 运行方式
 
 ```bash
 conda activate asc26-worldmodel
 cd /mnt/data/zj/asc26/unifolm-world-model-action
+export CUDA_DEVICE_ORDER=PCI_BUS_ID
+export HF_HOME=/mnt/data/zj/asc26/hf_cache HF_HUB_OFFLINE=1
+export TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=1
 bash unitree_g1_pack_camera/case1/run_world_model_interaction.sh
 ```
 

@@ -13,7 +13,7 @@ ENV=asc26-worldmodel
 REC=$ROOT/deploy-records
 HF_HOME_DIR=$ROOT/hf_cache
 ASC_REPO=$ROOT/asc26-repo
-DATA_ROOT=$ROOT/wm_data_root
+DATA_ROOT=$PROJECT/examples/world_model_interaction_prompts
 
 CONDA_FORGE=https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge
 PYPI=https://pypi.tuna.tsinghua.edu.cn/simple
@@ -118,17 +118,21 @@ cp -a "$ASC_REPO/psnr_score_for_challenge.py" "$PROJECT/"
 # ------------------------------------- 10. Normalization-stats root for YAML
 # data.setup() instantiates all five datasets and reads:
 #   <data_dir>/<dataset>.csv and <data_dir>/transitions/<dataset>/meta_data/stats.safetensors
-rm -rf "$DATA_ROOT"
-mkdir -p "$DATA_ROOT/transitions"
 for d in unitree_g1_pack_camera unitree_z1_dual_arm_cleanup_pencils \
          unitree_z1_dual_arm_stackbox unitree_z1_dual_arm_stackbox_v2 unitree_z1_stackbox; do
-    ln -s "$PROJECT/$d/case1/world_model_interaction_prompts/$d.csv" "$DATA_ROOT/$d.csv"
-    ln -s "$PROJECT/$d/case1/world_model_interaction_prompts/transitions/$d" "$DATA_ROOT/transitions/$d"
+    for file in "$DATA_ROOT/$d.csv" "$DATA_ROOT/transitions/$d/meta_data/stats.safetensors"; do
+        [[ -s "$file" ]] || { echo "Missing upstream data: $file" >&2; exit 1; }
+    done
 done
 
 # ------------------------------------------- 11. Configure data_dir (only change)
-sed -i "s#^        data_dir: '/path/to/unifolm-world-model-action/examples/world_model_interaction_prompts'#        data_dir: '$DATA_ROOT'#" \
-    "$PROJECT/configs/inference/world_model_interaction.yaml"
+config="$PROJECT/configs/inference/world_model_interaction.yaml"
+sed -i -e "s#^        data_dir: '/path/to/unifolm-world-model-action/examples/world_model_interaction_prompts'#        data_dir: '$DATA_ROOT'#" \
+       -e "s#^        data_dir: '$ROOT/wm_data_root'#        data_dir: '$DATA_ROOT'#" "$config"
+tr -d '\r' < "$config" | grep -Fx "        data_dir: '$DATA_ROOT'" >/dev/null || {
+    echo "Unexpected data_dir in $config" >&2
+    exit 1
+}
 
 # ------------------------------------- 12. OpenCLIP ViT-H-14 cache (runtime dep)
 CLIP_SHA=9a78ef8e8c73fd0df621682e7a8e8eb36c6916cb3c16b291a082ecd52ab79cc4
@@ -150,7 +154,7 @@ fi
 if [ ! -d "$PROJECT/.git" ]; then
     cd "$PROJECT"
     git init -q
-    printf '/ckpts/\n/unitree_g1_pack_camera/\n/unitree_z1_dual_arm_cleanup_pencils/\n/unitree_z1_dual_arm_stackbox/\n/unitree_z1_dual_arm_stackbox_v2/\n/unitree_z1_stackbox/\n/wm_data_root/\n*.part\n' >> .git/info/exclude
+    printf '/ckpts/\n/unitree_g1_pack_camera/\n/unitree_z1_dual_arm_cleanup_pencils/\n/unitree_z1_dual_arm_stackbox/\n/unitree_z1_dual_arm_stackbox_v2/\n/unitree_z1_stackbox/\n*.part\n' >> .git/info/exclude
     git add -A
     git -c user.name=zj -c user.email=zj@local commit -q -m "Pristine upstream snapshot"
 fi

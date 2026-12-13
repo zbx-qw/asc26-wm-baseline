@@ -41,33 +41,37 @@ ASC26 预赛第三题 **Embodied World Model Optimization** 的 Baseline 环境�
 
 ## Baseline 结果（case1）
 
-场景：`unitree_g1_pack_camera / case1`，官方运行脚本原样执行，未做任何优化。
+在 A100 PCIe 40 GB 上运行 `unitree_g1_pack_camera/case1`，11 轮共 176 帧，512×320，8 fps。
+两组都开启 TF32，使用相同权重、seed 123 和官方输入。
 
-| 指标 | 值 |
-|---|---|
-| 推理墙钟时间（real） | **929.406 s（15m29.4s）** |
-| 轮数 | 11（`--n_iter 11`） |
-| 输出 | 176 帧，320×512，8 fps |
-| PSNR vs 官方参考视频 | **18.3697 dB（< 25）** |
-| GPU | A100-PCIE-40GB，推理峰值显存约 30 GB |
+| YAML 归一化统计来源 | 耗时 | 官方 PSNR |
+|---|---:|---:|
+| 上游 examples（推荐） | 570.738 s | **42.4330 dB** |
+| ASC case1 汇总目录 wm_data_root | 557.010 s | 18.3617 dB |
 
-逐轮 PSNR：27.92 → 26.57 → 21.27 → 19.72 → 16.55 → 15.23 → 14.61 → 13.97 → 13.56 → 13.80 → 13.70 dB。
-
-### 关于 PSNR 未达标的说明
-
-- 第 0 轮 27.92 dB，首帧 49.36 dB，说明输入、权重和运行流程正确；误差从第一帧生成后开始累积，11 轮自回归后降到 13.7 dB。
-- 关闭 TF32 做单轮对照：27.91 dB，与默认 27.92 dB 基本一致，**TF32 不是原因**。
-- 最可能原因：官方参考视频在 **AMD W7900D / ROCm** 平台生成，扩散模型初始噪声与算子数值在不同 GPU 架构上不同，跨平台无法复现。
-- 因此 **A100 上的 PSNR 不能作为提交依据**；有效 Baseline 应在 ASC 官方 W7900D 远程平台运行。
+**仅首个样例已验证超过 25 dB。** 原始低分可以在同型号 GPU 上通过切换统计目录复现。
+[实验记录](results/baseline_case1.md)保留了首次失败的逐轮数据。
 
 ## 复现
 
+首次部署在本仓库执行 `bash deploy/setup_baseline.sh`。已有环境无需重装，重跑安装脚本会替换样例目录。
+检查 `configs/inference/world_model_interaction.yaml` 的 `data.params.test.params.data_dir`，将旧值
+`/mnt/data/zj/asc26/wm_data_root` 改为 `/mnt/data/zj/asc26/unifolm-world-model-action/examples/world_model_interaction_prompts`。
+官方脚本的 `--prompt_dir` 继续指向 ASC 样例。运行前请保留需要的旧输出。
+
 ```bash
-bash deploy/setup_baseline.sh
 source /mnt/data/zj/asc26/miniconda3/etc/profile.d/conda.sh
 conda activate asc26-worldmodel
 cd /mnt/data/zj/asc26/unifolm-world-model-action
-bash unitree_g1_pack_camera/case1/run_world_model_interaction.sh
+export CUDA_DEVICE_ORDER=PCI_BUS_ID
+export HF_HOME=/mnt/data/zj/asc26/hf_cache HF_HUB_OFFLINE=1
+export TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=1
+case_dir=unitree_g1_pack_camera/case1
+bash -o pipefail "$case_dir/run_world_model_interaction.sh" &&
+python psnr_score_for_challenge.py \
+    --gt_video "$case_dir/unitree_g1_pack_camera_case1.mp4" \
+    --pred_video "$case_dir/output/inference/0_full_fs6.mp4" \
+    --output_file "$case_dir/psnr_result.json"
 ```
 
 ## 修改说明

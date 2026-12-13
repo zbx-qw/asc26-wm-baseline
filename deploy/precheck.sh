@@ -52,7 +52,17 @@ sha256sum "$P/ckpts/unifolm_wma_dual.ckpt"
 echo "===== OPENCLIP CACHE ====="
 python3 -c "import os; print(os.path.realpath(os.path.join(os.environ['HF_HOME'], 'hub/models--laion--CLIP-ViT-H-14-laion2B-s32B-b79K/snapshots/1c2b8495b28150b8a4922ee1c8edee224c284c0c/open_clip_pytorch_model.bin')))"
 echo "===== DATA CONFIG ====="
-grep -n "data_dir:" "$P/configs/inference/world_model_interaction.yaml" | head -2
+python3 - <<'PY' || exit 1
+from pathlib import Path
+from omegaconf import OmegaConf
+project = Path('/mnt/data/zj/asc26/unifolm-world-model-action')
+config = OmegaConf.load(project / 'configs/inference/world_model_interaction.yaml')
+root = Path(config.data.params.test.params.data_dir)
+expected = project / 'examples/world_model_interaction_prompts'
+if root != expected:
+    raise SystemExit(f'Incorrect data_dir: {root}, expected {expected}')
+print('data_dir:', root)
+PY
 echo "===== 20 CASES COMPLETENESS ====="
 python3 - <<'PY'
 import os, glob
